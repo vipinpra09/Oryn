@@ -1,8 +1,17 @@
 {
-  "buildCommand": "npm run build --workspace=@oryn/web",
+  "buildCommand": "npm run build --workspace=@oryn/shared && npx prisma generate --schema=apps/api/prisma/schema.prisma && npm run build --workspace=@oryn/api && npm run build --workspace=@oryn/web",
   "outputDirectory": "apps/web/dist",
   "framework": "vite",
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
