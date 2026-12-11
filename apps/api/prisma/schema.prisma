@@ -1,0 +1,297 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DifficultyLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum MaterialSourceType {
+  PDF
+  TEXT
+  TOPIC
+  DEMO
+}
+
+enum MaterialStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+  CONCEPTUAL_REASONING
+}
+
+enum AssessmentType {
+  DIAGNOSTIC
+  REASSESSMENT
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+enum LearningPathItemStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum FontSizeScale {
+  SMALL
+  MEDIUM
+  LARGE
+  EXTRA_LARGE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  isGuest      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspaces            Workspace[]
+  attempts              Attempt[]
+  conceptMasteries      ConceptMastery[]
+  learningPaths         LearningPath[]
+  accessibilitySettings AccessibilitySettings?
+}
+
+model AccessibilitySettings {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  fontSize      FontSizeScale @default(MEDIUM)
+  highContrast  Boolean       @default(false)
+  reducedMotion Boolean       @default(false)
+  textFirstMode Boolean       @default(false)
+  readableWidth Boolean       @default(true)
+  updatedAt     DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Workspace {
+  id          String   @id @default(cuid())
+  ownerId     String
+  title       String
+  subject     String
+  targetTopic String
+  description String?
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  materials     Material[]
+  concepts      Concept[]
+  assessments   Assessment[]
+  learningPaths LearningPath[]
+
+  @@index([ownerId])
+}
+
+model Material {
+  id            String             @id @default(cuid())
+  workspaceId   String
+  title         String
+  sourceType    MaterialSourceType
+  rawText       String             @db.Text
+  cleanedText   String             @db.Text
+  fileName      String?
+  mimeType      String?
+  fileSizeBytes Int?
+  status        MaterialStatus     @default(PENDING)
+  errorMessage  String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model Concept {
+  id                String          @id @default(cuid())
+  workspaceId       String
+  title             String
+  description       String          @db.Text
+  learningObjective String          @db.Text
+  difficulty        DifficultyLevel @default(INTERMEDIATE)
+  sourceEvidence    String          @db.Text
+  lessonJson        Json?
+  isValidated       Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  workspace           Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  prerequisites       ConceptPrerequisite[] @relation("DependentConcept")
+  dependents          ConceptPrerequisite[] @relation("PrerequisiteConcept")
+  questions           Question[]
+  masteryRecords      ConceptMastery[]
+  learningPathItems   LearningPathItem[]
+
+  @@unique([workspaceId, title])
+  @@index([workspaceId])
+}
+
+model ConceptPrerequisite {
+  id                 String   @id @default(cuid())
+  prerequisiteId     String
+  dependentId        String
+  relationshipReason String   @db.Text
+  confidence         Float    @default(0.8)
+  isValidated        Boolean  @default(true)
+  createdAt          DateTime @default(now())
+
+  prerequisite Concept @relation("PrerequisiteConcept", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+  dependent    Concept @relation("DependentConcept", fields: [dependentId], references: [id], onDelete: Cascade)
+
+  @@unique([prerequisiteId, dependentId])
+  @@index([prerequisiteId])
+  @@index([dependentId])
+}
+
+model Assessment {
+  id          String         @id @default(cuid())
+  workspaceId String
+  title       String
+  type        AssessmentType @default(DIAGNOSTIC)
+  createdAt   DateTime       @default(now())
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  questions  Question[]
+  attempts   Attempt[]
+
+  @@index([workspaceId])
+}
+
+model Question {
+  id                String          @id @default(cuid())
+  assessmentId      String
+  conceptId         String
+  questionText      String          @db.Text
+  questionType      QuestionType
+  difficulty        DifficultyLevel
+  options           Json?
+  correctAnswer     String          @db.Text
+  explanation       String          @db.Text
+  learningObjective String          @db.Text
+  orderIndex        Int             @default(0)
+  createdAt         DateTime        @default(now())
+
+  assessment Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  concept    Concept          @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  responses  AnswerResponse[]
+
+  @@index([assessmentId])
+  @@index([conceptId])
+}
+
+model Attempt {
+  id           String        @id @default(cuid())
+  assessmentId String
+  userId       String
+  status       AttemptStatus @default(IN_PROGRESS)
+  overallScore Float?
+  startedAt    DateTime      @default(now())
+  submittedAt  DateTime?
+
+  assessment Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses  AnswerResponse[]
+
+  @@index([assessmentId])
+  @@index([userId])
+}
+
+model AnswerResponse {
+  id                   String   @id @default(cuid())
+  attemptId            String
+  questionId           String
+  submittedAnswer      String   @db.Text
+  isCorrect            Boolean
+  awardedFraction      Float
+  difficultyWeight     Float
+  feedback             String   @db.Text
+  evaluationSource     String   @default("DETERMINISTIC")
+  createdAt            DateTime @default(now())
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+  @@index([questionId])
+}
+
+model ConceptMastery {
+  id            String   @id @default(cuid())
+  userId        String
+  conceptId     String
+  score         Float?
+  evidenceCount Int      @default(0)
+  confidence    String   @default("NONE")
+  band          String   @default("UNASSESSED")
+  lastAttemptId String?
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concept Concept @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conceptId])
+  @@index([userId])
+  @@index([conceptId])
+}
+
+model LearningPath {
+  id          String   @id @default(cuid())
+  userId      String
+  workspaceId String
+  summary     String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items     LearningPathItem[]
+
+  @@index([userId, workspaceId])
+}
+
+model LearningPathItem {
+  id                String                 @id @default(cuid())
+  learningPathId    String
+  conceptId         String
+  priority          Int
+  reason            String                 @db.Text
+  evidenceType      String
+  estimatedMinutes  Int
+  status            LearningPathItemStatus @default(PENDING)
+  practiceCompleted Boolean                @default(false)
+  completedAt       DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  learningPath LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
+  concept      Concept      @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+
+  @@index([learningPathId])
+  @@index([conceptId])
+}

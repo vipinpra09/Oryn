@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: oryn-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=@oryn/shared && npm run db:generate --workspace=@oryn/api && npm run build --workspace=@oryn/api
+    startCommand: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma && npm run start --workspace=@oryn/api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

@@ -1,0 +1,26 @@
+{
+  "name": "oryn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ORYN — AI-Powered Adaptive Learning Intelligence Platform",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=@oryn/api\" \"npm run dev --workspace=@oryn/web\"",
+    "dev:api": "npm run dev --workspace=@oryn/api",
+    "dev:web": "npm run dev --workspace=@oryn/web",
+    "build": "npm run build --workspace=@oryn/shared && npm run build --workspace=@oryn/api && npm run build --workspace=@oryn/web",
+    "typecheck": "npm run typecheck --workspace=@oryn/shared && npm run typecheck --workspace=@oryn/api && npm run typecheck --workspace=@oryn/web",
+    "test": "npm run test --workspace=@oryn/shared && npm run test --workspace=@oryn/api && npm run test --workspace=@oryn/web",
+    "db:generate": "npm run db:generate --workspace=@oryn/api",
+    "db:migrate": "npm run db:migrate --workspace=@oryn/api",
+    "db:push": "npm run db:push --workspace=@oryn/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

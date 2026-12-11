@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --oryn-font-scale: 1;
+}
+
+html {
+  font-size: calc(16px * var(--oryn-font-scale));
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #0f172a;
+  background-color: #ffffff;
+}
+
+/* Visible keyboard focus for WCAG 2.2 AA navigation */
+*:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Accessibility: High Contrast Mode */
+html.oryn-high-contrast body {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.oryn-high-contrast .oryn-card {
+  border-color: #0f172a !important;
+  border-width: 2px !important;
+}
+
+html.oryn-high-contrast .text-oryn-slate {
+  color: #1e293b !important;
+}
+
+/* Accessibility: Reduced Motion */
+html.oryn-reduced-motion *,
+html.oryn-reduced-motion *::before,
+html.oryn-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Accessibility: Text-First Mode (hides decorative charts/previews) */
+html.oryn-text-first .oryn-visual-only {
+  display: none !important;
+}
