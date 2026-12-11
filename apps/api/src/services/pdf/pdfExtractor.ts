@@ -1,4 +1,3 @@
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { BadRequestError } from '../../utils/errors.js';
 
 export const MAX_PDF_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB limit for hackathon prototype
@@ -39,6 +38,12 @@ export function cleanEducationalText(raw: string): string {
 
 export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
   try {
+    if (typeof (globalThis as Record<string, unknown>).DOMMatrix === 'undefined') {
+      (globalThis as Record<string, unknown>).DOMMatrix = class DOMMatrixStub {
+        a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
+      };
+    }
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const uint8 = new Uint8Array(buffer);
     const loadingTask = pdfjsLib.getDocument({
       data: uint8,
